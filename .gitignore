@@ -1,3 +1,8 @@
 .vscode
 sources/.idea
 sources/LP25
+sources/main.o
+sources/client.o
+sources/server.o
+sources/transfer.o
+sources/network.o
