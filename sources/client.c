@@ -1,6 +1,6 @@
 #include "client.h"
 
-static void print_usage(const char *program) {
+void print_usage(const char *program) {
     printf("Usage : %s -s SERVEUR [options]\n", program);
     printf("  -h, --help              Affiche cette aide\n");
     printf("  -s, --server ADRESSE    Adresse IP ou nom DNS du serveur\n");
@@ -14,7 +14,7 @@ static void print_usage(const char *program) {
     printf("  -i, --interactive       Lance le mode interactif\n");
 }
 
-static int set_action(struct options *options, enum action action) {
+int set_action(struct options *options, enum action action) {
     if (options->action != ACTION_NONE) {
         fprintf(stderr, "Erreur : une seule action (-u, -z, -d ou -r) peut être choisie.\n");
         return -1;
@@ -23,7 +23,7 @@ static int set_action(struct options *options, enum action action) {
     return 0;
 }
 
-static int valid_port(const char *value) {
+int valid_port(const char *value) {
     char *end = NULL;
     long port;
     if (value == NULL || *value == '\0') {
@@ -34,8 +34,8 @@ static int valid_port(const char *value) {
     return errno == 0 && end != value && *end == '\0' && port >= 1 && port <= 65535;
 }
 
-static int parse_options(int argc, char **argv, struct options *options) {
-    static const struct option long_options[] = {
+int parse_options(int argc, char **argv, struct options *options) {
+    const struct option long_options[] = {
         {"help",        no_argument,       NULL, 'h'},
         {"server",      required_argument, NULL, 's'},
         {"port",        required_argument, NULL, 'P'},

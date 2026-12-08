@@ -30,7 +30,7 @@ struct options {
 * @param
 * @return -> void
 */
-static void print_usage(const char *program);
+void print_usage(const char *program);
 
 /*
 * Cette fonction permet d'afficher à l'écran la manière d'utiliser le programme.
@@ -39,7 +39,7 @@ static void print_usage(const char *program);
 * @param
 * @return -> void
 */
-static int set_action(struct options *options, enum action action);
+int set_action(struct options *options, enum action action);
 
 /*
 * Cette fonction permet d'afficher à l'écran la manière d'utiliser le programme.
@@ -48,7 +48,7 @@ static int set_action(struct options *options, enum action action);
 * @param
 * @return -> void
 */
-static int valid_port(const char *value);
+int valid_port(const char *value);
 
 /*
 * Cette fonction permet d'afficher à l'écran la manière d'utiliser le programme.
@@ -57,4 +57,4 @@ static int valid_port(const char *value);
 * @param
 * @return -> void
 */
-static int parse_options(int argc, char **argv, struct options *options);
+int parse_options(int argc, char **argv, struct options *options);
