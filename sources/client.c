@@ -8,6 +8,9 @@
 * @return -> void
 */
 void print_usage(char *program) {
+
+    // On ne fait dans cette fonction que plusieurs printf successifs pour afficher
+    // l'aide demandée.
     printf("Usage : %s -s SERVEUR [options]\n", program);
     printf("  -h, --help              Affiche cette aide\n");
     printf("  -s, --server ADRESSE    Adresse IP ou nom DNS du serveur\n");
@@ -30,6 +33,9 @@ void print_usage(char *program) {
 * @return -> int, 0 si tout se passe normalement, -1 une erreur, si plusieurs options sont utilisées.
 */
 int set_action(Options *options, Action action) {
+
+    // On s'assure qu'aucune action n'a déjà été demandée.
+    // Si oui, on enregistre la nouvelle action, sinon on affiche un message d'erreur.
     if (options->action != ACTION_NONE) {
         fprintf(stderr, "Erreur : une seule action (-u, -z, -d ou -r) peut être choisie.\n");
         return -1;
@@ -47,11 +53,18 @@ int set_action(Options *options, Action action) {
 int valid_port(char *value) {
     char *end = NULL;
     long port;
+
+    // On renvoie 0 immédiatement si le port passé en paramètre est une chaîne vide.
     if (value == NULL || *value == '\0') {
         return 0;
     }
     errno = 0;
+
+    // On convertit la valeur passée en paramètre en entier.
     port = strtol(value, &end, 10);
+
+    // On renvoie 1 (true) seulement si il n'y a eu aucune erreur et que la valeur du port
+    // est bien comprise entre 1 et 65535.
     return errno == 0 && end != value && *end == '\0' && port >= 1 && port <= 65535;
 }
 
@@ -65,6 +78,9 @@ int valid_port(char *value) {
 * @return -> int, 0 si tout se passe correctement, 1 si un message d'aide est demandé, -1 sinon.
 */
 int parse_options(int argc, char **argv, Options *options) {
+
+    // On commence par construire la structure dont on aura besoin pour uriliser getopt_long.
+    // On la remplit simplement avec les consignes de l'énoncé.
     const struct option long_options[] = {
         {"help",        no_argument,       NULL, 'h'},
         {"server",      required_argument, NULL, 's'},
@@ -78,24 +94,37 @@ int parse_options(int argc, char **argv, Options *options) {
         {"interactive", no_argument,       NULL, 'i'},
         {NULL,          0,                 NULL,  0}
     };
+
     int opt;
+
+    // On initialise la structure options en lui donnant des valeurs par défaut.
     options->server = NULL;
     options->port = "2121";
     options->password = NULL;
     options->source = NULL;
     options->action = ACTION_NONE;
     options->interactive = 0;
+
+    // On vérifie l'ensemble des arguments passés en paramètre au programme.
     while ((opt = getopt_long(argc, argv, ":hs:P:p:f:uzdri", long_options, NULL)) != -1) {
         switch (opt) {
+
+            // Pour h, on affiche le message d'aide.
             case 'h':
                 print_usage(argv[0]);
                 return 1;
+
+            // Pour s, on enregistre l'adresse IP du seveur.
             case 's':
                 options->server = optarg;
                 break;
+            
+            // Pour P on enregistre le port du serveur.
             case 'P':
                 options->port = optarg;
                 break;
+
+            // Pour p, on enregistre le mot de passe du serveur et on vérifie qu'il n'est pas vide.
             case 'p':
                 if (optarg[0] == '\0') {
                     fprintf(stderr, "Erreur : le mot de passe ne peut pas être vide.\n");
@@ -103,32 +132,46 @@ int parse_options(int argc, char **argv, Options *options) {
                 }
                 options->password = optarg;
                 break;
+
+            // Pour f, on enregistre la source souhaitée.
             case 'f':
                 options->source = optarg;
                 break;
+
+            // Pour u, on enregistre que l'action souhaitée est l'upload.
             case 'u':
                 if (set_action(options, ACTION_UPLOAD) != 0) {
                     return -1;
                 }
                 break;
+
+            // Pour z, on enregistre que l'action souhaitée est la compression.
             case 'z':
                 if (set_action(options, ACTION_COMPRESS) != 0) {
                     return -1;
                 }
                 break;
+
+            // Pour d, on enregistre que l'action souhaitée est le téléchargement.
             case 'd':
                 if (set_action(options, ACTION_DOWNLOAD) != 0) {
                     return -1;
                 }
                 break;
+            
+            // Pour r, on enregistre que l'action souhaitée est la supression.
             case 'r':
                 if (set_action(options, ACTION_REMOVE) != 0) {
                     return -1;
                 }
                 break;
+
+            // Pour i, on passe le programme en mode interactif.
             case 'i':
                 options->interactive = 1;
                 break;
+
+            // On traite ensuite les cas spéciaux.
             case ':':
                 fprintf(stderr, "Erreur : l'option -%c attend un argument.\n", optopt);
                 return -1;
@@ -138,25 +181,37 @@ int parse_options(int argc, char **argv, Options *options) {
                 return -1;
         }
     }
+
+    // On traite le cas où le nombre d'arguments n'est pas cohérent.
     if (optind < argc) {
         fprintf(stderr, "Erreur : argument inattendu : %s\n", argv[optind]);
         return -1;
     }
+
+    // On demande de relancer le programme en précisant le serveur si ça n'a pas été fait.
     if (options->server == NULL) {
         fprintf(stderr, "Erreur : l'option --server est requise.\n");
         return -1;
     }
+
+    // On demande la même chose pour le port.
     if (!valid_port(options->port)) {
         fprintf(stderr, "Erreur : port invalide : %s\n", options->port);
         return -1;
     }
+
+    // On affiche un message si l'utilisateur souhaite l'affichage interactif et une commande simple en même temps.
     if (options->interactive && options->action != ACTION_NONE) {
         fprintf(stderr, "Erreur : ne combinez pas -i avec une action directe.\n");
         return -1;
     }
+
+    // Si aucune commande simple n'a été précisée, on passe en mode interactif.
     if (options->action == ACTION_NONE) {
         options->interactive = 1;
     }
+
+    // Si on n'est pas en mode interactif mais qu'on n'a précisé aucune source, on demande de réessayer avec cette option.
     if (options->action != ACTION_NONE && options->source == NULL) {
         fprintf(stderr, "Erreur : l'option --source est requise pour cette action.\n");
         return -1;
