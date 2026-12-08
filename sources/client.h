@@ -15,10 +15,10 @@ typedef enum action {
 } Action;
 
 typedef struct options {
-    const char *server;
-    const char *port;
-    const char *password;
-    const char *source;
+    char *server;
+    char *port;
+    char *password;
+    char *source;
     Action action;
     int interactive;
 } Options;
