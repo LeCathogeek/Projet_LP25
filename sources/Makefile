@@ -1,13 +1,15 @@
-SOURCES = main.c client.c network.c server.c transfer.c
-HEADERS = client.h network.h server.h transfer.h
-OBJECTS = main.o client.o server.o network.o transfer.o
+CLIENT_SOURCES = client_main.c client.c network.c transfer.c
+SERVER_SOURCES = server_main.c server.c network.c transfer.c
 
-LP25: $(OBJECTS)
-	gcc -o $@ $(OBJECTS)
+all: client server
 
-%.o: %.c $(HEADERS)
-	gcc -c $< -o $@
+client: $(CLIENT_SOURCES)
+	gcc -o $@ $(CLIENT_SOURCES) -lncurses
 
-.PHONY: clean
+server: $(SERVER_SOURCES)
+	gcc -o $@ $(SERVER_SOURCES)
+
 clean:
-	rm -f $(OBJECTS) $(TARGET)
+	rm -f client server
+
+.PHONY: all clean
