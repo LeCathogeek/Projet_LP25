@@ -182,6 +182,7 @@ int parse_options(int argc, char **argv, Options *options) {
         }
     }
 
+    //tEST
     // On traite le cas où le nombre d'arguments n'est pas cohérent.
     if (optind < argc) {
         fprintf(stderr, "Erreur : argument inattendu : %s\n", argv[optind]);
