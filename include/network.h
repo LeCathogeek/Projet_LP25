@@ -1,6 +1,7 @@
 #ifndef LP25_NETWORK_H
 #define LP25_NETWORK_H
 
+
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -29,5 +30,41 @@ int net_listen(const char *port);
  * @return Socket du client ou -1 en cas d'erreur.
  */
 int net_accept(int server_fd);
+
+/**
+ * @brief Envoie toutes les données d'un tampon.
+ * @param fd Socket utilisée.
+ * @param buffer Données à envoyer.
+ * @param size Nombre d'octets à envoyer.
+ * @return 0 en cas de succès, -1 en cas d'erreur.
+ */
+int send_all(int fd, const void *buffer, size_t size);
+
+/**
+ * @brief Reçoit un nombre précis d'octets.
+ * @param fd Socket utilisée.
+ * @param buffer Tampon de réception.
+ * @param size Nombre d'octets à recevoir.
+ * @return 0 en cas de succès, -1 en cas d'erreur
+ * ou de déconnexion prématurée.
+ */
+int recv_all(int fd, void *buffer, size_t size);
+
+/**
+ * @brief Reçoit une ligne terminée par un retour à la ligne.
+ * @param fd Socket utilisée.
+ * @param buffer Tampon de réception.
+ * @param size Capacité du tampon.
+ * @return Nombre d'octets lus, 0 si déconnexion
+ * ou -1 en cas d'erreur.
+ */
+ssize_t recv_line(int fd, char *buffer, size_t size);
+
+/**
+ * @brief Ferme une socket.
+ * @param fd Socket à fermer.
+ * @return 0 en cas de succès, -1 en cas d'erreur.
+ */
+int net_close(int fd);
 
 #endif

@@ -108,3 +108,103 @@ int net_accept(int server_fd) {
 
     return client_fd;
 }
+
+/* Envoi complet des données. */
+int send_all(int fd, const void *buffer, size_t size) {
+    const char *data = buffer;
+    size_t total = 0;
+    ssize_t sent;
+
+    while (total < size) {
+        sent = send(fd, data + total,
+                    size - total, MSG_NOSIGNAL);
+
+        if (sent == -1 && errno == EINTR) {
+            continue;
+        }
+
+        if (sent <= 0) {
+            return -1;
+        }
+
+        total += sent;
+    }
+
+    return 0;
+}
+
+/* Réception complète des données. */
+int recv_all(int fd, void *buffer, size_t size) {
+    char *data = buffer;
+    size_t total = 0;
+    ssize_t received;
+
+    while (total < size) {
+        received = recv(fd, data + total,
+                        size - total, 0);
+
+        if (received == -1 && errno == EINTR) {
+            continue;
+        }
+
+        if (received <= 0) {
+            return -1;
+        }
+
+        total += received;
+    }
+
+    return 0;
+}
+
+/* Réception d'une ligne de texte. */
+ssize_t recv_line(int fd, char *buffer, size_t size) {
+    size_t total = 0;
+    ssize_t received;
+    char c;
+
+    if (buffer == NULL || size < 2) {
+        errno = EINVAL;
+        return -1;
+    }
+
+    buffer[0] = '\0';
+
+    while (1) {
+        received = recv(fd, &c, 1, 0);
+
+        if (received == -1 && errno == EINTR) {
+            continue;
+        }
+
+        if (received == -1) {
+            return -1;
+        }
+
+        if (received == 0) {
+            if (total == 0) {
+                return 0;
+            }
+
+            return -1;
+        }
+
+        if (total >= size - 1) {
+            errno = EMSGSIZE;
+            return -1;
+        }
+
+        buffer[total] = c;
+        total++;
+        buffer[total] = '\0';
+
+        if (c == '\n') {
+            return total;
+        }
+    }
+}
+
+/* Fermeture de la socket. */
+int net_close(int fd) {
+    return close(fd);
+}
