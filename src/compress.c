@@ -1,1 +1,3 @@
-#include "../include/compress.h"
+void rien() {
+    return;
+}

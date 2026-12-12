@@ -23,7 +23,7 @@ int transfert(transfer_mode mode,const char *source_path){
 }
 
 int write_all(int fd, const void *block, int len){ //fd = descripteur de fichier (id renvoye par open pour identifier le fichier)
-	if (len<0 || (len>0 && block == NULL){ //verification si il y a bien quelque chose stocker dans block
+	if (len<0 || (len>0 && block == NULL)){ //verification si il y a bien quelque chose stocker dans block
 		return -1;
 	} else if (len == 0) {
 		return 0;

@@ -1,15 +1,38 @@
-CLIENT_SOURCES = client_main.c client.c network.c transfer.c
-SERVER_SOURCES = server_main.c server.c network.c transfer.c
+COMMON_SOURCES = src/network.c src/transfer.c src/compress.c
+CLIENT_SOURCES = src/main_client.c src/client.c src/ui.c src/anim.c
+SERVER_SOURCES = src/main_server.c src/server.c
 
-all: client server
+# Fichiers objets
+COMMON_OBJECTS = $(COMMON_SOURCES:src/%.c=bin/%.o)
+CLIENT_OBJECTS = $(CLIENT_SOURCES:src/%.c=bin/%.o)
+SERVER_OBJECTS = $(SERVER_SOURCES:src/%.c=bin/%.o)
 
-client: $(CLIENT_SOURCES)
-	gcc -o $@ $(CLIENT_SOURCES) -lncurses
+# Compilation des deux programmes
+all: bin/ftp_client bin/ftp_server
 
-server: $(SERVER_SOURCES)
-	gcc -o $@ $(SERVER_SOURCES)
+# Création des dossiers
+bin:
+	mkdir -p $@
 
+# Compilation des fichiers .c en .o
+bin/%.o: src/%.c | bin
+	gcc -Wall -Wextra -Iinclude -MMD -MP -c $< -o $@
+
+# Compilation du client
+bin/ftp_client: $(CLIENT_OBJECTS) $(COMMON_OBJECTS) | bin
+	gcc -o $@ $^ -lncurses -lz
+
+# Compilation du serveur
+bin/ftp_server: $(SERVER_OBJECTS) $(COMMON_OBJECTS) | bin
+	gcc -o $@ $^ -lz
+
+# Nettoyage
 clean:
-	rm -f client server
+	rm -rf bin
+
+# Dépendances des fichiers .h
+-include $(COMMON_OBJECTS:.o=.d)
+-include $(CLIENT_OBJECTS:.o=.d)
+-include $(SERVER_OBJECTS:.o=.d)
 
 .PHONY: all clean
