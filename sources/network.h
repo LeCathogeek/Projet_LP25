@@ -1,1 +1,28 @@
+#ifndef LP25_NETWORK_H
+#define LP25_NETWORK_H
+
 #include <stdio.h>
+
+/**
+ * @brief Connecte le client au serveur TCP.
+ * @param host Adresse IP ou nom du serveur.
+ * @param port Port du serveur.
+ * @return Socket connectée ou -1 en cas d'erreur.
+ */
+int net_connect(const char *host, const char *port);
+
+/**
+ * @brief Crée une socket serveur et la met en écoute.
+ * @param port Port d'écoute du serveur.
+ * @return Socket d'écoute ou -1 en cas d'erreur.
+ */
+int net_listen(const char *port);
+
+/**
+ * @brief Accepte la connexion d'un client.
+ * @param server_fd Socket d'écoute du serveur.
+ * @return Socket du client ou -1 en cas d'erreur.
+ */
+int net_accept(int server_fd);
+
+#endif
