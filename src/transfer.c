@@ -1,4 +1,4 @@
-#include "transfer.h"
+#include "../include/transfer.h"
 #include <stdio.h>
 
 int transfert(transfer_mode mode,const char *source_path){

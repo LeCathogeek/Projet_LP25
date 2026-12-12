@@ -2,6 +2,11 @@
 #define LP25_NETWORK_H
 
 #include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <errno.h>
+#include <sys/socket.h>
+#include <netdb.h>
 
 /**
  * @brief Connecte le client au serveur TCP.

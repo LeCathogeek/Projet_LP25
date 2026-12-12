@@ -1,9 +1,3 @@
 .vscode
-sources/.idea
-sources/server
-sources/client
-sources/main.o
-sources/client.o
-sources/server.o
-sources/transfer.o
-sources/network.o
+bin/
+*.o

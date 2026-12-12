@@ -1,7 +1,4 @@
-#include "client.h"
-#include "transfer.h"
-#include "network.h"
-
+#include "../include/client.h"
 
 int main(int argc, char **argv)
 {

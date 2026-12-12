@@ -1,12 +1,7 @@
 
 #define _POSIX_C_SOURCE 200809L
 
-#include "network.h"
-#include <string.h>
-#include <unistd.h>
-#include <errno.h>
-#include <sys/socket.h>
-#include <netdb.h>
+#include "../include/network.h"
 
 /* Connexion du client au serveur. */
 int net_connect(const char *host, const char *port) {

@@ -1,4 +1,4 @@
-#include "client.h"
+#include "../include/client.h"
 
 /*
 * Cette procédure permet d'afficher à l'écran la manière d'utiliser le programme.
