@@ -61,3 +61,12 @@ int valid_port(char *value);
 * @return -> int, 0 si tout se passe correctement, 1 si un message d'aide est demandé, -1 sinon.
 */
 int parse_options(int argc, char **argv, Options *options);
+
+/*
+* Cette procédure permet de lancer la boucle principale
+* du programme du côté du client.
+* -------------------------------------------------------
+* @param options -> Options, le résultat des arguments passés en paramètre par l'utilisateur côté client.
+* @return -> int, le code d'erreur de la boucle
+*/
+int main_client(Options options);

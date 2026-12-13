@@ -11,5 +11,5 @@ int main(int argc, char **argv)
         print_usage(argv[0]);
         return 1;
     }
-    return 0;
+    return main_client(options);
 }

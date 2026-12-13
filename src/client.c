@@ -218,3 +218,16 @@ int parse_options(int argc, char **argv, Options *options) {
     }
     return 0;
 }
+
+/*
+* Cette procédure permet de lancer la boucle principale
+* du programme du côté du client.
+* -------------------------------------------------------
+* @param options -> Options, le résultat des arguments passés en paramètre par l'utilisateur côté client.
+* @return -> int, le code d'erreur de la boucle
+*/
+int main_client(Options options) {
+    int connection = net_connect(options.server, options.port);
+    printf("Resultat : %d\n", connection);
+    return 0;
+}
