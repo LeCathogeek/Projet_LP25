@@ -1,29 +1,79 @@
-#include "../include/transfer.h"
+#include "transfer.h"
 #include <stdio.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <unistd.h>
+#include <errno.h>
+#include <stdlib.h>
+#include <string.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <dirent.h>
 
-int transfert(transfer_mode mode,const char *source_path){
+#define BUFFER_TAILLE 4096
+
+int write_all(int fd, const void *block, int len);
+int envoie_block(int sock_fd, const void *buffer, uint32_t taille);
+int envoye_fichier(int sock_fd, int file_fd, int mode_compresse);
+int envoyer_dossier(int sock_fd, const void *dir_path, int mode_compresse);
+int supprimer_dossier(const void *dir_path);
+
+int transfert(transfer_mode mode,const char *source_path, int sock_fd){
 	if(source_path == NULL){
-		printf("[erreur] chemin source NULL.\n");
+		fprintf(stderr,"[erreur] chemin source NULL.\n");
 		return -1;
 	}
-	if(mode == TRANSFER_MODE_BRUTE){
+	if(sock_fd<0){
+		fprintf(stderr,"[erreur] sock_fd negative\n");
+		return -1;
+	}
+	struct stat st;
+	if(stat((const char *)source_path, &st)<0){
+		fprintf(stderr,"[erreur] stat sur source_path\n");
+		return -1;
+	}
 
+
+	if(mode == TRANSFER_MODE_BRUTE || mode == TRANSFER_MODE_TELECHARGER){
+		if(S_ISREG(st.st_mode)){
+			int file_fd = open(source_path, O_RDONLY);
+			if(file_fd < 0){
+				fprintf(stderr,"[erreur] ouverture fichier source\n");
+				return -1;
+			}
+			if(envoye_fichier(sock_fd,file_fd,0)<0){
+				fprintf(stderr,"[erreur] envoye fichier\n");
+				close(file_fd);
+				return -1;
+			}
+			close(file_fd);
+		} else if (S_ISDIR(st.st_mode)){
+			if(envoyer_dossier(sock_fd,source_path,0)<0){
+				return -1;
+			}
 	} else if (mode == TRANSFER_MODE_COMPRESSER) {
 
-	} else if (mode == TRANSFER_MODE_TELECHARGER) {
-
 	} else if (mode == TRANSFER_MODE_SUPPRIMER) {
-
+		if(S_ISREG(st.st_mode)){
+			if(unlink(source_path)<0){
+				return -1;
+			}
+		} else if (S_ISDIR(st.st_mode)){
+			if(supprimer_dossier(source_path)<0){
+				return -1;
+			}
+		}
 	} else {
-		printf("[erreur] mode de transfert inconnu.\n");
+		fprintf(stderr,"[erreur] mode de transfert inconnu.\n");
 		return -1;
 	}
 
 	return 0;
 }
 
+
 int write_all(int fd, const void *block, int len){ //fd = descripteur de fichier (id renvoye par open pour identifier le fichier)
-	if (len<0 || (len>0 && block == NULL)){ //verification si il y a bien quelque chose stocker dans block
+	if (len<0 || (len>0 && block == NULL){ //verification si il y a bien quelque chose stocker dans block
 		return -1;
 	} else if (len == 0) {
 		return 0;
@@ -41,4 +91,128 @@ int write_all(int fd, const void *block, int len){ //fd = descripteur de fichier
 		envoye = envoye + n;
 	}
 	return 1; // -1 = une erreur (soit interrompu soit une argument mal mis), 0 = block vide, 1 = programme fini
+}
+
+int envoie_block(int sock_fd, const void *buffer, uint32_t taille) {
+	uint32_t net_taille = htonl(taille); // convertie 32 bit en ordre résuea (big-endian) pour l'envoie
+	if(write_all(sock_fd,&net_taille,sizeof(net_taille))<0){
+		return -1;
+	}
+	if(write_all(sock_fd, buf,taille)<0){
+		return -1;
+	}
+	return 0;
+}
+
+int envoye_fichier(int sock_fd, int file_fd, int mode_compresse){ //sock_fd le lien de la connexion réseau, file_fd liens avec le fichier sur le disk dure
+	uint8_t buf[BUFFER_TAILLE];
+	uint8_t comp_buff[BUFFER_TAILLE*2]; // a adapter selon la fonction de compression
+
+	while(1){
+		ssize_t n = read(file_fd,buf,sizeof(buf));
+		if(n<0) {
+			if(errno == EINTR) {
+				continue; // interrompu par un signal
+			}
+			return -1;
+		}
+		if(n==0){ // fin du fichier
+			break;
+		}
+		if(mode_compresse == 1){
+			// a faire quand on a fini le mode compress
+		} else S{
+			if(envoie_block(sock_fd,buf,(uint32_t)n)<0){
+				return -1;
+			}
+		}
+	}
+	if(envoie_block(sock_fd, NULL,0)<0){ // 0 pour dire au serveur/client que le fichier est terminer
+		return -1;
+	}
+	return 0;
+}
+
+int envoyer_dossier(int sock_fd, const void *dir_path, int mode_compresse){
+	const char *path = (const char *)dir_path;
+	if(!path){
+		return -1;
+	}
+	DIR *dir = opendir(path);
+	if(!dir){
+		return -1;
+	}
+	struct dirent *entry;
+	while((entry = readdir(dir))!=NULL) {
+		if(strcmp(entry->d_name,".") == 0 || strcmp(entry->d_name,".."==0){ //verifie si ce sont les meme nom)
+			continue;
+		}
+		size_t len = strlen(path) + strlen(entry->d_name) +2;
+		char *chemin = malloc(len);
+		snprintf(chemin,len,"%s/%s", path, entry->d_name);
+		struct stat st;
+		if(stat(chemin,&st)<0){
+			continue;
+		}
+		if(S_ISREG(st.st_mode)){
+			int fd = open(chemin, O_RDONLY);
+			if(fd>=0){
+				if(mode_compresse == 1){
+					envoye_fichier(sock_fd,fd,1);
+				} else {
+					envoye_fichier(sock_fd,fd,0);
+				}
+				close(fd);
+			}
+		} else if(S_ISDIR(st.st_mode)){
+			envoyer_dossier(sock_fd, chemin,mode_compresse);
+		}
+		free(chemin);
+	}
+	closedir(dir);
+	return 0;
+}
+
+int supprimer_dossier(const void *dir_path){
+	const char *path = (const char *)dir_path;
+	if(!path){
+		return -1;
+	}
+	DIR *dir = opendir(path);
+	if(!dir){
+		return -1;
+	}
+	struct dirent *entry;
+	while((entry = readdir(dir))!=NULL) {
+		if(strcmp(entry->d_name,".") == 0 || strcmp(entry->d_name,".."==0){ //verifie si ce sont les meme nom)
+			continue;
+		}
+		size_t len = strlen(path) + strlen(entry->d_name) +2;
+		char *chemin = malloc(len);
+		snprintf(chemin,len,"%s/%s", path, entry->d_name);
+		struct stat st;
+		if(stat(chemin,&st)==0){
+			if(S_ISREG(st.st_mode)){
+				if(unlink(chemin)<0){
+					fprintf(stderr,"[erreur] supression fichier %s\n", chemin);
+					free(chemin);
+					closedir(dir);
+					return -1;
+				}
+			} else if (S_ISDIR(st.st_mode)){
+				if (supprimer_dossier(chemin)<0){
+					free(chemin);
+					closedir(dir);
+					return -1;
+				}
+			}
+		}
+		free(chemin);
+	}
+	closedir(dir);
+	if(rmdir(path)<0){
+		fprintf(stderr,"[erreur×] suppression dossier %s\n", path);
+		return -1;
+	}
+	return 0;
 }
