@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <dirent.h>
+#include <arpa/inet.h>
 
 #define BUFFER_TAILLE 4096
 
@@ -73,25 +74,20 @@ int transfert(transfer_mode mode,const char *source_path, int sock_fd){
 }
 
 
-int write_all(int fd, const void *block, int len){ //fd = descripteur de fichier (id renvoye par open pour identifier le fichier)
-	if (len<0 || (len>0 && block == NULL){ //verification si il y a bien quelque chose stocker dans block
-		return -1;
-	} else if (len == 0) {
-		return 0;
-	}
-	int envoye = 0;
-	const char *data = (const char *)block; //convertie block en char
-	while (envoye < len){ //en cas ou si ça s'envoie pas tout d'un coup
-		int n = send_all(fd, data + envoye, len - envoye); //data + envoye = adress de depart + ce qu'on a deja envoye
-		if (n<=0){
-			if(errno == EINTR){ //ça a ete interrompu, on fait continue pour retanter
-				continue;
-			}
-			return -1;
-		}
-		envoye = envoye + n;
-	}
-	return 1; // -1 = une erreur (soit interrompu soit une argument mal mis), 0 = block vide, 1 = programme fini
+int write_all(int fd, const void *block, int len) {
+    if (len < 0 || (len > 0 && block == NULL)) {
+        return -1;
+    }
+
+    if (len == 0) {
+        return 0;
+    }
+
+    if (send_all(fd, block, len) < 0) {
+        return -1;
+    }
+
+    return 1;
 }
 
 int envoie_block(int sock_fd, const void *buffer, uint32_t taille) {
@@ -99,7 +95,7 @@ int envoie_block(int sock_fd, const void *buffer, uint32_t taille) {
 	if(write_all(sock_fd,&net_taille,sizeof(net_taille))<0){
 		return -1;
 	}
-	if(write_all(sock_fd, buf,taille)<0){
+	if (write_all(sock_fd, buffer, taille) < 0) {
 		return -1;
 	}
 	return 0;
