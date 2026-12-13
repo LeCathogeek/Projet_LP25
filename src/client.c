@@ -1,6 +1,6 @@
 #include "../include/client.h"
 
-/*
+/**
 * Cette procédure permet d'afficher à l'écran la manière d'utiliser le programme.
 * Elle est utilisée entre autres lors de l'appel du programme avec l'option -h.
 * -------------------------------------------------------------------------------
@@ -24,7 +24,7 @@ void print_usage(char *program) {
     printf("  -i, --interactive       Lance le mode interactif\n");
 }
 
-/*
+/**
 * Cette fonction permet d'afficher à l'écran la manière d'utiliser le programme.
 * Elle est utilisée entre autres lors de l'appel du programme avec l'option -h.
 * -------------------------------------------------------------------------------
@@ -44,7 +44,7 @@ int set_action(Options *options, Action action) {
     return 0;
 }
 
-/*
+/**
 * Cette fonction permet de valider un port passé en paramètre pour s'assurer qu'il vérifie les exigences requises.
 * ----------------------------------------------------------------------------------------------------------------
 * @param value -> char*, une chaîne de caractères contenant le port sélectionné pour communiquer avec le serveur.
@@ -68,7 +68,7 @@ int valid_port(char *value) {
     return errno == 0 && end != value && *end == '\0' && port >= 1 && port <= 65535;
 }
 
-/*
+/**
 * Cette fonction est utilisée comme gestion des options. Elle utilise les fonctions de la bibliothèque getopt.h notamment.
 * ------------------------------------------------------------------------------------------------------------------------
 * @param argc -> int, le nombre d'arguments passé en paramètre au programme.
@@ -219,7 +219,7 @@ int parse_options(int argc, char **argv, Options *options) {
     return 0;
 }
 
-/*
+/**
 * Cette procédure permet de lancer la boucle principale
 * du programme du côté du client.
 * -------------------------------------------------------
@@ -227,7 +227,11 @@ int parse_options(int argc, char **argv, Options *options) {
 * @return -> int, le code d'erreur de la boucle
 */
 int main_client(Options options) {
-    int connection = net_connect(options.server, options.port);
-    printf("Resultat : %d\n", connection);
+    net_connect(options.server, options.port);
+
+    // Si l'utilisateur a lancé le programme en mode interactif, on affiche l'interface utilisateur.
+    if (options.interactive) {
+        ui_run(options.source);
+    }
     return 0;
 }
