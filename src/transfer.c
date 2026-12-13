@@ -1,4 +1,5 @@
 #include "transfer.h"
+#include "network.h"
 #include <stdio.h>
 #include <stdint.h>
 #include <stddef.h>
@@ -81,7 +82,7 @@ int write_all(int fd, const void *block, int len){ //fd = descripteur de fichier
 	int envoye = 0;
 	const char *data = (const char *)block; //convertie block en char
 	while (envoye < len){ //en cas ou si ça s'envoie pas tout d'un coup
-		int n = write(fd, data + envoye, len - envoye); //data + envoye = adress de depart + ce qu'on a deja envoye
+		int n = send_all(fd, data + envoye, len - envoye); //data + envoye = adress de depart + ce qu'on a deja envoye
 		if (n<=0){
 			if(errno == EINTR){ //ça a ete interrompu, on fait continue pour retanter
 				continue;
