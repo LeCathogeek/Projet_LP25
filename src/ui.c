@@ -27,8 +27,6 @@ void add_entry(UiPanel *panel, char *name, off_t size, int is_directory) {
         return;
     }
 
-    // On assigne à l'entrée la dernière position de l'UiPanel
-    panel->entry_count++;
     entry = &panel->entries[panel->entry_count];
 
     // On affiche l'entrée.
@@ -38,6 +36,9 @@ void add_entry(UiPanel *panel, char *name, off_t size, int is_directory) {
     entry->size = size;
     entry->is_directory = is_directory;
     entry->selected = 0;
+
+    // On incrémente le nombre d'entrées de l'UiPanel
+    panel->entry_count++;
 }
 
 /**
@@ -234,16 +235,19 @@ void draw_screen(UiPanel *local, UiPanel *remote, int active_panel, char *status
     attroff(A_BOLD);
 
     // On affiche ensuite un sous-titre.
+    
     mvaddstr(0, columns - 31, "Interface du client.");
     panel_width = columns / 2;
     panel_height = rows - 7;
+    mvaddnstr(rows - 1, 1, status, columns - 2);
+    wnoutrefresh(stdscr);
     draw_panel(local, 2, 0, panel_height, panel_width, "MACHINE LOCALE", active_panel == 0);
     draw_panel(remote, 2, panel_width, panel_height, columns - panel_width, "SERVEUR (DEMO)", active_panel == 1);
+    doupdate();
     mvprintw(rows - 4, 1, "Selection locale : %zu element(s)", selected_count);
     mvaddnstr(rows - 3, 1, "Fleches: bouger  Entree: ouvrir  Espace: selection  Tab: panneau", columns - 2);
     mvaddnstr(rows - 2, 1, "U/Z/D/R: actions reseau non reliees  Q: quitter",  columns - 2);
     mvaddnstr(rows - 1, 1, status, columns - 2);
-    wnoutrefresh(stdscr);
     doupdate();
 }
 
