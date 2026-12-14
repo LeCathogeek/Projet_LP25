@@ -3,5 +3,6 @@ bin/
 build/
 include/.idea/
 sources/
+src/.idea
 *.o
 *.d
