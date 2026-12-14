@@ -101,11 +101,11 @@ int envoie_block(int sock_fd, const void *buffer, uint32_t taille) {
 	return 0;
 }
 
-int envoye_fichier(int sock_fd, int file_fd, int mode_compresse){ //sock_fd le lien de la connexion réseau, file_fd liens avec le fichier sur le disk dure
+int envoye_fichier(int sock_fd, int file_fd, int mode_compresse) { //sock_fd le lien de la connexion réseau, file_fd liens avec le fichier sur le disk dure
 	uint8_t buf[BUFFER_TAILLE];
 	uint8_t comp_buff[BUFFER_TAILLE*2]; // a adapter selon la fonction de compression
 
-	while(1){
+	while(1) {
 		ssize_t n = read(file_fd,buf,sizeof(buf));
 		if(n<0) {
 			if(errno == EINTR) {
@@ -118,13 +118,14 @@ int envoye_fichier(int sock_fd, int file_fd, int mode_compresse){ //sock_fd le l
 		}
 		if(mode_compresse == 1){
 			// a faire quand on a fini le mode compress
-		} else S{
+		} else {
 			if(envoie_block(sock_fd,buf,(uint32_t)n)<0){
 				return -1;
 			}
 		}
 	}
-	if(envoie_block(sock_fd, NULL,0)<0){ // 0 pour dire au serveur/client que le fichier est terminer
+
+	if (envoie_block(sock_fd, NULL,0) < 0) { // 0 pour dire au serveur/client que le fichier est terminer
 		return -1;
 	}
 	return 0;
@@ -141,7 +142,7 @@ int envoyer_dossier(int sock_fd, const void *dir_path, int mode_compresse){
 	}
 	struct dirent *entry;
 	while((entry = readdir(dir))!=NULL) {
-		if(strcmp(entry->d_name,".") == 0 || strcmp(entry->d_name,".."==0){ //verifie si ce sont les meme nom)
+		if((strcmp(entry->d_name,".") == 0) || (strcmp(entry->d_name,"..") == 0)){ //verifie si ce sont les meme nom)
 			continue;
 		}
 		size_t len = strlen(path) + strlen(entry->d_name) +2;
@@ -170,7 +171,7 @@ int envoyer_dossier(int sock_fd, const void *dir_path, int mode_compresse){
 	return 0;
 }
 
-int supprimer_dossier(const void *dir_path){
+int supprimer_dossier(const void *dir_path) {
 	const char *path = (const char *)dir_path;
 	if(!path){
 		return -1;
@@ -181,7 +182,7 @@ int supprimer_dossier(const void *dir_path){
 	}
 	struct dirent *entry;
 	while((entry = readdir(dir))!=NULL) {
-		if(strcmp(entry->d_name,".") == 0 || strcmp(entry->d_name,".."==0){ //verifie si ce sont les meme nom)
+		if((strcmp(entry->d_name,".") == 0) || (strcmp(entry->d_name,"..") == 0)){ //verifie si ce sont les meme nom)
 			continue;
 		}
 		size_t len = strlen(path) + strlen(entry->d_name) +2;
@@ -212,4 +213,5 @@ int supprimer_dossier(const void *dir_path){
 		return -1;
 	}
 	return 0;
+}
 }

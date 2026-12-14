@@ -205,6 +205,8 @@ void draw_panel(UiPanel *panel, int y, int x, int height, int width, char *title
 }
 
 void draw_screen(UiPanel *local, UiPanel *remote, int active_panel, char *status) {
+
+    // On définit un certain nombre de variables utiles pour l'affichhage (le nombre de lignes et de colonnes entre autres)
     int rows;
     int columns;
     int panel_width;
@@ -212,31 +214,34 @@ void draw_screen(UiPanel *local, UiPanel *remote, int active_panel, char *status
     size_t selected_count = 0;
     getmaxyx(stdscr, rows, columns);
     erase();
+
+    // On met en place une securité si jamais le terminal est trop petit, et dans ce cas on arrête le sous-programme.
     if (rows < 24 || columns < 80) {
         mvaddstr(0, 0, "Terminal trop petit : taille minimale 80 x 24.");
         mvaddstr(2, 0, "Agrandissez la fenetre ou appuyez sur Q pour quitter.");
         refresh();
         return;
     }
+
+    // On compte le nombre de fichiers et répertoires sélectionnés sur notre machine locale.
     for (size_t i = 0; i < local->entry_count; ++i) {
         selected_count += local->entries[i].selected != 0;
     }
+
+    // On affiche en gras notre titre
     attron(A_BOLD);
-    mvaddstr(0, 2, "LP25 SERVEUR FTP");
+    mvaddstr(0, 2, "Super serveur de LP25.");
     attroff(A_BOLD);
-    mvaddstr(0, columns - 31, "INTERFACE CLIENT - DEMO");
+
+    // On affiche ensuite un sous-titre.
+    mvaddstr(0, columns - 31, "Interface du client.");
     panel_width = columns / 2;
     panel_height = rows - 7;
-    draw_panel(local, 2, 0, panel_height, panel_width,
-               "MACHINE LOCALE", active_panel == 0);
-    draw_panel(remote, 2, panel_width, panel_height,
-               columns - panel_width, "SERVEUR (DEMO)", active_panel == 1);
+    draw_panel(local, 2, 0, panel_height, panel_width, "MACHINE LOCALE", active_panel == 0);
+    draw_panel(remote, 2, panel_width, panel_height, columns - panel_width, "SERVEUR (DEMO)", active_panel == 1);
     mvprintw(rows - 4, 1, "Selection locale : %zu element(s)", selected_count);
-    mvaddnstr(rows - 3, 1,
-              "Fleches: bouger  Entree: ouvrir  Espace: selection  Tab: panneau",
-              columns - 2);
-    mvaddnstr(rows - 2, 1, "U/Z/D/R: actions reseau non reliees  Q: quitter",
-              columns - 2);
+    mvaddnstr(rows - 3, 1, "Fleches: bouger  Entree: ouvrir  Espace: selection  Tab: panneau", columns - 2);
+    mvaddnstr(rows - 2, 1, "U/Z/D/R: actions reseau non reliees  Q: quitter",  columns - 2);
     mvaddnstr(rows - 1, 1, status, columns - 2);
     wnoutrefresh(stdscr);
     doupdate();
