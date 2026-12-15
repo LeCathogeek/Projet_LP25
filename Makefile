@@ -1,4 +1,4 @@
-COMMON_SOURCES = src/network.c  src/compress.c src/transfer.c
+COMMON_SOURCES = src/network.c  src/compress.c #src/transfer.c
 CLIENT_SOURCES = src/main_client.c src/client.c src/ui.c src/anim.c
 SERVER_SOURCES = src/main_server.c src/server.c
 
