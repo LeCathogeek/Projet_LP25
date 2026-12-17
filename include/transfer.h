@@ -9,3 +9,4 @@ typedef enum{
 } transfer_mode;
 
 int transfert(transfer_mode mode,const char *source_path, int sock_fd);
+#endif

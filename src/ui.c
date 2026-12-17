@@ -1,13 +1,4 @@
 #include "../include/ui.h"
-#include <dirent.h>
-#include <errno.h>
-#include <limits.h>
-#include <ncurses.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 /**
  * Cette procédure permet d'ajouter (si c'est possible), une nouvelle entrée à l'UiPanel désiré.
@@ -27,8 +18,6 @@ void add_entry(UiPanel *panel, char *name, off_t size, int is_directory) {
         return;
     }
 
-    // On assigne à l'entrée la dernière position de l'UiPanel
-    panel->entry_count++;
     entry = &panel->entries[panel->entry_count];
 
     // On affiche l'entrée.
@@ -38,6 +27,9 @@ void add_entry(UiPanel *panel, char *name, off_t size, int is_directory) {
     entry->size = size;
     entry->is_directory = is_directory;
     entry->selected = 0;
+
+    // On incrémente le nombre d'entrées de l'UiPanel
+    panel->entry_count++;
 }
 
 /**
@@ -45,7 +37,7 @@ void add_entry(UiPanel *panel, char *name, off_t size, int is_directory) {
  * entrées dans un UiPanel.
  * --------------------------------------------------------------------------------
  * @param panel -> UiPanel*, le panneau sur lequel on souhaite afficher nos entrées.
- * @param path -> char*, une chaîne de caractères contenant le chemin du dossier à afficher sur le panneau.
+ * @param path -> char*, une chaîne de caractères contenant le chemin du répertoire à afficher sur le panneau.
  * @return -> int, -1 s'il y a eu un problème, 0 sinon.
  */
 int refresh_local(UiPanel *panel, char *path) {
@@ -99,7 +91,7 @@ int refresh_local(UiPanel *panel, char *path) {
         return -1;
     }
 
-    // On ferme proprement notre répaertoire.
+    // On ferme proprement notre répertoire.
     return closedir(directory);
 }
 
@@ -117,7 +109,7 @@ void refresh_remote_demo(UiPanel *panel, int in_archives) {
         add_entry(panel, "archives", 0, 1);
         add_entry(panel, "partage", 0, 1);
         add_entry(panel, "notes.txt", 12288, 0);
-        add_entry(panel, "secret.key [LOCK]", 0, 0);
+        add_entry(panel, "secret.key", 0, 0);
     }
 }
 
@@ -153,7 +145,18 @@ void format_size(off_t size, char *buffer, size_t buffer_size) {
     }
 }
 
-
+/**
+ * Cette fonction est utilisée pour dessiner un panneau (soit celui de la machine locale, soit celui du serveur).
+ * --------------------------------------------------------------------------------------------------------------
+ * @param panel -> UiPanel*, un pointeur vers le panneau qu'il faut dessiner.
+ * @param y -> int, la position y du panneau.
+ * @param x -> int, la position x du panneau.
+ * @param height -> int, la hauteur du panneau.
+ * @param width -> int, la longueur du panneau.
+ * @param title -> char*, le titre que l'on affichera au-dessus du panneau
+ * @param active -> int, un entier décrivant si le panneau actuellement sélectionné est celui-ci même.
+ * @return -> void
+ */
 void draw_panel(UiPanel *panel, int y, int x, int height, int width, char *title, int active) {
 
     // On initialise quelques variables nécessaires au bon affichage (la fenêtre, le nombre de lignes...)
@@ -166,21 +169,27 @@ void draw_panel(UiPanel *panel, int y, int x, int height, int width, char *title
         return;
     }
 
-
+    // On affiche en gras le titre du panneau (machine locale ou serveur) selon si le panneau est sélectionné ou non?
     if (active) {
         wattron(window, A_BOLD);
     }
     box(window, 0, 0);
     mvwaddnstr(window, 0, 2, title, width - 4);
     wattroff(window, A_BOLD);
+
+    // On affiche ensuite le chemin actuel dans lequel l'utilisateur est situé, ainsi qu'un petit séparateur pour faire plus joli.
     mvwaddnstr(window, 1, 2, panel->path, width - 4);
     mvwhline(window, 2, 1, ACS_HLINE, width - 2);
+
+
     if (panel->cursor >= (size_t)visible_rows) {
-        first = panel->cursor - (size_t)visible_rows + 1;
+        first = panel->cursor - (size_t) visible_rows + 1;
     }
     else {
         first = 0;
     }
+
+    // On affiche chacune des entrées trouvées dans le répertoire sur une ligne.
     for (int row = 0; row < visible_rows; ++row) {
         size_t index = first + (size_t)row;
         const UiEntry *entry;
@@ -200,84 +209,139 @@ void draw_panel(UiPanel *panel, int y, int x, int height, int width, char *title
             wattroff(window, A_REVERSE);
         }
     }
+
+    // On rafraîchit afin que l'on affiche notre surface.
     wnoutrefresh(window);
     delwin(window);
 }
 
+/**
+ * Cette fonction permet d'afficher l'UI toute entière.
+ * ----------------------------------------------------
+ * @param local -> UiPanel*, un pointeur vers la structure du panneau représentant les répertoires et fichiers
+ * de notre machine.
+ * @param remote -> UiPanel*, un pointeur vers la structure du panneau représentant les répertoires et fichiers
+ * du serveur.
+ * @param active_panel -> int, un entier décrivant si le panneau actif est celui de la machine du client
+ * ou celui du serveur.
+ * @param status -> char*, une chaîne de caractères qui est utilisée par le programme pour afficher le statut
+ * actuel du programme.
+ * @return -> void
+ */
 void draw_screen(UiPanel *local, UiPanel *remote, int active_panel, char *status) {
+
+    // On définit un certain nombre de variables utiles pour l'affichhage (le nombre de lignes et de colonnes entre autres)
     int rows;
     int columns;
-    int panel_width;
-    int panel_height;
+    
     size_t selected_count = 0;
+
     getmaxyx(stdscr, rows, columns);
     erase();
+
+    int panel_width = columns / 2;
+    int panel_height = rows - 7;
+
+    // On met en place une securité si jamais le terminal est trop petit, et dans ce cas on arrête le sous-programme.
     if (rows < 24 || columns < 80) {
         mvaddstr(0, 0, "Terminal trop petit : taille minimale 80 x 24.");
         mvaddstr(2, 0, "Agrandissez la fenetre ou appuyez sur Q pour quitter.");
         refresh();
         return;
     }
+
+    // On compte le nombre de fichiers et répertoires sélectionnés sur notre machine locale.
     for (size_t i = 0; i < local->entry_count; ++i) {
         selected_count += local->entries[i].selected != 0;
     }
+
+    // On affiche en gras notre titre
     attron(A_BOLD);
-    mvaddstr(0, 2, "LP25 SERVEUR FTP");
+    mvaddstr(0, 2, "Super serveur de LP25.");
     attroff(A_BOLD);
-    mvaddstr(0, columns - 31, "INTERFACE CLIENT - DEMO");
-    panel_width = columns / 2;
-    panel_height = rows - 7;
-    draw_panel(local, 2, 0, panel_height, panel_width,
-               "MACHINE LOCALE", active_panel == 0);
-    draw_panel(remote, 2, panel_width, panel_height,
-               columns - panel_width, "SERVEUR (DEMO)", active_panel == 1);
-    mvprintw(rows - 4, 1, "Selection locale : %zu element(s)", selected_count);
-    mvaddnstr(rows - 3, 1,
-              "Fleches: bouger  Entree: ouvrir  Espace: selection  Tab: panneau",
-              columns - 2);
-    mvaddnstr(rows - 2, 1, "U/Z/D/R: actions reseau non reliees  Q: quitter",
-              columns - 2);
-    mvaddnstr(rows - 1, 1, status, columns - 2);
     wnoutrefresh(stdscr);
+
+    // On affiche les panneaux de notre machine et du serveur
+    draw_panel(local, 2, 0, panel_height, panel_width, "Votre machine locale", active_panel == 0);
+    draw_panel(remote, 2, panel_width, panel_height, columns - panel_width, "Faux serveur", active_panel == 1);
+    doupdate();
+
+    // On affiche ensuite une suite d'instructions utiles pour l'utilisateur en bas du terminal
+    mvprintw(rows - 4, 1, "Selection locale : %zu element(s)", selected_count);
+    mvaddnstr(rows - 3, 1, "Fleches: bouger  Entree: ouvrir  Espace: selection  Tab: panneau", columns - 2);
+    mvaddnstr(rows - 2, 1, "U/Z/D/R: actions reseau non reliees  Q: quitter",  columns - 2);
+    mvaddnstr(rows - 1, 1, status, columns - 2);
     doupdate();
 }
 
+/**
+ * Cette procédure permet en toute simplicité de bouger le curseur sur le panneau sur lequel il est présent.
+ * ---------------------------------------------------------------------------------------------------------
+ * @param panel -> UiPanel*, un pointeur vers l'UiPanel sur lequel on souhaite modifier la position du pointeur.
+ * @param direction -> int, la direction dans laquelle on souhaite déplacer le pointeur (-1 pour remonter, 1 pour descendre).
+ * @return -> void
+ */
 void move_cursor(UiPanel *panel, int direction) {
+
+    // Cas spécial où il n'y aurait aucune entrée dans le répertoire.
     if (panel->entry_count == 0) {
         return;
     }
+
+    // Cas de la montée.
     if (direction < 0 && panel->cursor > 0) {
         --panel->cursor;
+
+    // Cas de la descente.
     } else if (direction > 0 && panel->cursor + 1 < panel->entry_count) {
         ++panel->cursor;
     }
 }
 
+/**
+ * Cette fonction permet de changer de répertoire dans la machine locale.
+ * ----------------------------------------------------------------------
+ * @param panel -> UiPanel*, un pointeur vers la structure du panneau contenant les entrées de la machine du client.
+ * @param status -> char*, une chaîne de caractères utilisée par l'application pour afficher le statut actuel du programme.
+ * @param status_size -> size_t, la taille en octet du paramètre status.
+ * @return -> int, 0 si tout se passe correctement, -1 en cas d'erreur.
+ */
 int enter_local_directory(UiPanel *panel, char *status, size_t status_size) {
-    const UiEntry *entry = &panel->entries[panel->cursor];
+
+    // On enregistre dans la variable entry l'entrée sur laquelle se trouve le pointeur.
+    UiEntry *entry = &panel->entries[panel->cursor];
     char candidate[PATH_MAX];
     char resolved[PATH_MAX];
+
+    // On prépare une strcture stat pour pouvoir utiliser la fonction stat.
     struct stat info;
+
+    // Dans le cas d'un fichier, on ne peut pas entrer dans un répertoire.
     if (!entry->is_directory) {
-        snprintf(status, status_size, "Selectionnez un dossier pour naviguer.");
+        snprintf(status, status_size, "Selectionnez un répertoire pour naviguer.");
         return 0;
     }
-    if (snprintf(candidate, sizeof(candidate), "%s/%s", panel->path,
-                 entry->name) >= (int)sizeof(candidate) ||
-        realpath(candidate, resolved) == NULL ||
-        stat(resolved, &info) == -1 || !S_ISDIR(info.st_mode)) {
-        snprintf(status, status_size, "Impossible d'ouvrir ce dossier.");
+
+    // On effectue une série de tests permettant de vérifier si l'ouverture du répertoire est possible.
+    if (snprintf(candidate, sizeof(candidate), "%s/%s", panel->path, entry->name) >= (int) sizeof(candidate) || realpath(candidate, resolved) == NULL || stat(resolved, &info) == -1 || !S_ISDIR(info.st_mode)) {
+        snprintf(status, status_size, "Impossible d'ouvrir ce répertoire.");
         return 0;
     }
+
+    // On utilise notre fonction refresh_local pour afficher correctement le répertoire.
+    // Toutefois cette fonction possède une sécurité avec errno pour s'assurer qu'il n'y a pas eu d'erreur.
+    // S'il y en a eu une, on affiche un message d'erreur.
     if (refresh_local(panel, resolved) == -1) {
-        snprintf(status, status_size, "Erreur de lecture du dossier : %s",
-                 strerror(errno));
+        snprintf(status, status_size, "Erreur de lecture du répertoire : %s", strerror(errno));
         return -1;
     }
-    snprintf(status, status_size, "Dossier local : %s", resolved);
+
+    // Si tout s'est bien passé, on affiche le nouveau répertoire courant.
+    snprintf(status, status_size, "Répertoire local : %s", resolved);
     return 0;
 }
 
+// Fonction temporaire de démo de l'UI, pas besoin de commentaires.
 void enter_remote_demo(UiPanel *panel, int *in_archives, char *status, size_t status_size) {
     const UiEntry *entry = &panel->entries[panel->cursor];
     if (!entry->is_directory) {
@@ -291,19 +355,32 @@ void enter_remote_demo(UiPanel *panel, int *in_archives, char *status, size_t st
         *in_archives = 1;
     } else {
         snprintf(status, status_size,
-                 "Ce dossier distant de demonstration n'est pas implemente.");
+                 "Ce répertoire distant de demonstration n'est pas implemente.");
         return;
     }
     refresh_remote_demo(panel, *in_archives);
 }
 
+/** 
+* Cette fonction permet de lancer l'interface utilisateur du client avec ncurses en entrant dans la boucle principale du programme.
+* ---------------------------------------------------------------------------------------------------------------------------------
+* @param local_path -> char*, le répertoire initial que l'on va afficher dans notre interface.
+* @return -> int, un entier décrivant ce qu'il s'est passé dans la fonction.
+*/
 int ui_run(char *local_path) {
     UiPanel local = {0};
     UiPanel remote = {0};
     char initial_path[PATH_MAX];
     char resolved[PATH_MAX];
+
+    // Une chaîne de caractères qui contiendra l'état actuel de la connexion.
+    // Mais tant qu'on n'aura pas terminé la partie serveur proprement, on ne va garder qu'une chaîne prédéfinie.
     char status[256] = "Serveur distant fictif : aucun acces reseau.";
+
+    // Une variable qui traquera le panneau sur lequel on se trouve.
     int active_panel = 0;
+
+    // Variable à supprimer dès que la partie serveur est opérationelle.
     int in_archives = 0;
     int key;
     int result = 0;
@@ -311,14 +388,12 @@ int ui_run(char *local_path) {
         local_path = ".";
     }
     if (realpath(local_path, resolved) == NULL) {
-        fprintf(stderr, "Impossible d'ouvrir le chemin local '%s': %s\n",
-                local_path, strerror(errno));
+        fprintf(stderr, "Impossible d'ouvrir le chemin local '%s': %s\n", local_path, strerror(errno));
         return -1;
     }
     snprintf(initial_path, sizeof(initial_path), "%s", resolved);
     if (refresh_local(&local, initial_path) == -1) {
-        fprintf(stderr, "Impossible de lire le repertoire '%s': %s\n",
-                initial_path, strerror(errno));
+        fprintf(stderr, "Impossible de lire le repertoire '%s': %s\n", initial_path, strerror(errno));
         return -1;
     }
     refresh_remote_demo(&remote, 0);
@@ -327,50 +402,63 @@ int ui_run(char *local_path) {
     noecho();
     keypad(stdscr, TRUE);
     timeout(100);
+
+    // Notre boucle principale s'exécute tant que l'utilisateur n'appuie pas sur la touche "Q".
     while ((key = getch()) != 'q' && key != 'Q') {
-        UiPanel *active = active_panel == 0 ? &local : &remote;
+
+        // On garde en mémoire dans le pointeur active, l'adresse mémoire de l'UiPanel courant.
+        UiPanel *active;
+        if (active_panel == 0) {
+            active = &local;
+        }
+        else {
+            active = &remote;
+        }
+
+        // On effectue les actions adaptées en fonction de la touche sur laquelle l'utilisateur appuie.
         switch (key) {
+
+        // Avec la touche vers le haut, on monte le curseur de sélection.
         case KEY_UP:
             move_cursor(active, -1);
             break;
+        
+        // Avec la touche vers le bas, on descend le curseur de sélection.
         case KEY_DOWN:
             move_cursor(active, 1);
             break;
+
+        // En cas de tabulation, on change de UiPanel sélectionné, soit le panneau du client, soit celui du serveur.
         case '\t':
             active_panel = 1 - active_panel;
             break;
+
+        // Si on appuie sur Espace, on entre en mode sélection.
         case ' ':
             if (active_panel == 0 && local.entry_count > 0) {
-                local.entries[local.cursor].selected =
-                    !local.entries[local.cursor].selected;
+                local.entries[local.cursor].selected = (! local.entries[local.cursor].selected);
+
+            // On devra supprimer cette exception lorsque le serveur fonctionnera.
             } else if (active_panel == 1) {
-                snprintf(status, sizeof(status),
-                         "Selection distante indisponible en mode demo.");
+                snprintf(status, sizeof(status), "Selection distante indisponible en mode demo.");
             }
             break;
+
+        // Le cas des touches d'Entrée sont toutes regroupées ici
         case '\n':
         case '\r':
         case KEY_ENTER:
             if (active_panel == 0) {
-                if (enter_local_directory(&local, status,
-                                          sizeof(status)) == -1) {
+            
+                // Si on est actuellement dans le panneau de notre machine, on entre à l'intérieur du répertoire.
+                if (enter_local_directory(&local, status, sizeof(status)) == -1) {
                     result = -1;
                 }
             } else {
-                enter_remote_demo(&remote, &in_archives, status,
-                                  sizeof(status));
+
+                // Sinon, c'est le cas du répertoire de démonstration qui sera supprimé par la suite.
+                enter_remote_demo(&remote, &in_archives, status, sizeof(status));
             }
-            break;
-        case 'u':
-        case 'U':
-        case 'z':
-        case 'Z':
-        case 'd':
-        case 'D':
-        case 'r':
-        case 'R':
-            snprintf(status, sizeof(status),
-                     "Action reseau non reliee : le protocole client viendra ensuite.");
             break;
         default:
             break;
