@@ -9,7 +9,9 @@
     <option name="/Default/RiderDebugger/RiderRestoreDecompile/RestoreDecompileSetting/@EntryValue" value="false" type="bool" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="d85d4090-5ea2-4226-9836-a04c31b0cf86" name="Changes" comment="" />
+    <list default="true" id="d85d4090-5ea2-4226-9836-a04c31b0cf86" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/compress.c" beforeDir="false" afterPath="$PROJECT_DIR$/compress.c" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -117,6 +119,7 @@
       <workItem from="1797185809056" duration="32000" />
       <workItem from="1797196928814" duration="906000" />
       <workItem from="1797199938992" duration="20000" />
+      <workItem from="1797536158311" duration="28000" />
     </task>
     <servers />
   </component>
