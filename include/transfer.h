@@ -8,5 +8,5 @@ typedef enum{
 	TRANSFER_MODE_SUPPRIMER = 3,
 } transfer_mode;
 
-int transfert(transfer_mode mode,const char *source_path, int sock_fd);
+int transfert(transfer_mode mode,action_compress action,const char *source_path, int sock_fd);
 #endif

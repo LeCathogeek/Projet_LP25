@@ -37,25 +37,37 @@ int transfert(transfer_mode mode,action_compress action,const char *source_path,
 	}
 
 
-	if(mode == TRANSFER_MODE_BRUTE || mode == TRANSFER_MODE_TELECHARGER){
+	if(mode == TRANSFER_MODE_BRUTE || mode == TRANSFER_MODE_TELECHARGER || mode == TRANSFER_MODE_COMPRESSER){
 		if(S_ISREG(st.st_mode)){
 			int file_fd = open(source_path, O_RDONLY);
 			if(file_fd < 0){
 				fprintf(stderr,"[erreur] ouverture fichier source\n");
 				return -1;
 			}
-			if(envoye_fichier(sock_fd,file_fd,0)<0){
-				fprintf(stderr,"[erreur] envoye fichier\n");
-				close(file_fd);
-				return -1;
+			if(mode == TRANSFER_MODE_COMPRESSER){
+				if(envoye_fichier(sock_fd,file_fd,1)<0){
+					fprintf(stderr,"[erreur] envoye fichier\n");
+					close(file_fd);
+					return -1;
+				}
+			} else {
+				if(envoye_fichier(sock_fd,file_fd,0)<0){
+					fprintf(stderr,"[erreur] envoye fichier\n");
+					close(file_fd);
+					return -1;
+				}
 			}
 			close(file_fd);
 		} else if (S_ISDIR(st.st_mode)){
-			if(envoyer_dossier(sock_fd,source_path,0)<0){
-				return -1;
+			if(mode == TRANSFER_MODE_COMPRESS){
+				if(envoyer_dossier(sock_fd,source_path,1)<0){
+					return -1;
+				}
+			} else {
+				if(envoyer_dossier(sock_fd,source_path,0)<0){
+					return -1;
+				}
 			}
-	} else if (mode == TRANSFER_MODE_COMPRESSER) {
-
 	} else if (mode == TRANSFER_MODE_SUPPRIMER) {
 		if(S_ISREG(st.st_mode)){
 			if(unlink(source_path)<0){
@@ -104,8 +116,8 @@ int envoie_block(int sock_fd, const void *buffer, uint32_t taille) {
 
 int envoye_fichier(int sock_fd, int file_fd, int mode_compresse) { //sock_fd le lien de la connexion réseau, file_fd liens avec le fichier sur le disk dure
 	uint8_t buf[BUFFER_TAILLE];
-	uint8_t comp_buff[BUFFER_TAILLE*2]; // a adapter selon la fonction de compression
-
+	uint8_t comp_buff[8192]; // a adapter selon la fonction de compression
+	unsigned long taille_comp = sizeof(comp_buff);
 	while(1) {
 		ssize_t n = read(file_fd,buf,sizeof(buf));
 		if(n<0) {
@@ -118,7 +130,12 @@ int envoye_fichier(int sock_fd, int file_fd, int mode_compresse) { //sock_fd le 
 			break;
 		}
 		if(mode_compresse == 1){
-			// a faire quand on a fini le mode compress
+			if (bloc_zlib(COMPRESS, buf,(unsigned long)n, compt_buff,&taille_comp) !=0){
+				return -1;
+			}
+			if(envoie_block(sock_fd,comp_buff,(uint32_t)taille_comp)<0){
+				return -1;
+			}
 		} else {
 			if(envoie_block(sock_fd,buf,(uint32_t)n)<0){
 				return -1;
