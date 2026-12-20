@@ -1,25 +1,4 @@
-#include "transfer.h"
-#include "network.h"
-#include "compress.h"
-#include <stdio.h>
-#include <stdint.h>
-#include <stddef.h>
-#include <unistd.h>
-#include <errno.h>
-#include <stdlib.h>
-#include <string.h>
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <dirent.h>
-#include <arpa/inet.h>
-
-#define BUFFER_TAILLE 4096
-
-int write_all(int fd, const void *block, int len);
-int envoie_block(int sock_fd, const void *buffer, uint32_t taille);
-int envoye_fichier(int sock_fd, int file_fd, int mode_compresse);
-int envoyer_dossier(int sock_fd, const void *dir_path, int mode_compresse);
-int supprimer_dossier(const void *dir_path);
+#include "../include/transfer.h"
 
 int transfert(transfer_mode mode,const char *source_path, int sock_fd){
 	if(source_path == NULL){
@@ -59,7 +38,7 @@ int transfert(transfer_mode mode,const char *source_path, int sock_fd){
 			}
 			close(file_fd);
 		} else if (S_ISDIR(st.st_mode)){
-			if(mode == TRANSFER_MODE_COMPRESS){
+			if(mode == TRANSFER_MODE_COMPRESSER){
 				if(envoyer_dossier(sock_fd,source_path,1)<0){
 					return -1;
 				}
@@ -68,7 +47,8 @@ int transfert(transfer_mode mode,const char *source_path, int sock_fd){
 					return -1;
 				}
 			}
-	} else if (mode == TRANSFER_MODE_SUPPRIMER) {
+	}
+ 	} else if (mode == TRANSFER_MODE_SUPPRIMER) {
 		if(S_ISREG(st.st_mode)){
 			if(unlink(source_path)<0){
 				return -1;
@@ -130,7 +110,7 @@ int envoye_fichier(int sock_fd, int file_fd, int mode_compresse) { //sock_fd le 
 			break;
 		}
 		if(mode_compresse == 1){
-			if (bloc_zlib(COMPRESS, buf,(unsigned long)n, compt_buff,&taille_comp) !=0){
+			if (bloc_zlib(COMPRESS, buf,(unsigned long)n, comp_buff, &taille_comp) !=0){
 				return -1;
 			}
 			if(envoie_block(sock_fd,comp_buff,(uint32_t)taille_comp)<0){
@@ -230,6 +210,6 @@ int supprimer_dossier(const void *dir_path) {
 		fprintf(stderr,"[erreur×] suppression dossier %s\n", path);
 		return -1;
 	}
+
 	return 0;
-}
 }
