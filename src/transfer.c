@@ -21,7 +21,7 @@ int envoye_fichier(int sock_fd, int file_fd, int mode_compresse);
 int envoyer_dossier(int sock_fd, const void *dir_path, int mode_compresse);
 int supprimer_dossier(const void *dir_path);
 
-int transfert(transfer_mode mode,action_compress action,const char *source_path, int sock_fd){
+int transfert(transfer_mode mode,const char *source_path, int sock_fd){
 	if(source_path == NULL){
 		fprintf(stderr,"[erreur] chemin source NULL.\n");
 		return -1;
