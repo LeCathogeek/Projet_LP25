@@ -28,7 +28,7 @@ bin/ftp_server: $(SERVER_OBJECTS) $(COMMON_OBJECTS) | bin
 
 # Nettoyage
 clean:
-	rm -rf bin
+	rm -rf bin/*.o
 
 # Dépendances des fichiers .h
 -include $(COMMON_OBJECTS:.o=.d)
