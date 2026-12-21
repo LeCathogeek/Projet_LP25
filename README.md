@@ -32,8 +32,34 @@ Pour finir, lancez la compilation du projet en appelant la commande make ainsi q
 <code>make && make clean</code>
 <br />
 <br/>
+Votre projet est désormais compilé.
 
+# 4) Utilisation des logiciels
 
-# 4) Le protocole utilisé
+<h2>Utilisation du client : </h2>
+<br/>
+<p>Usage : ftp_client -s SERVEUR [options]
+<br/>
+-h, --help              Affiche cette aide
+<br/>
+-s, --server ADRESSE    Adresse IP ou nom DNS du serveur
+<br/>
+-P, --port PORT         Port TCP (défaut : 2121)
+<br/>
+-p, --password MOT_DE_PASSE
+<br/>
+-f, --source CHEMIN     Chemin local ou élément distant selon l'action
+<br/>
+-u, --upload            Envoi brut
+<br/>
+-z, --compress          Envoi compressé
+<br/>
+-d, --download          Téléchargement
+<br/>
+-r, --remove            Suppression côté serveur
+<br/>
+-i, --interactive       Lance le mode interactif</p>
+
+# 5) Le protocole utilisé
 
 Aucune information sur le protocole utilisé n'est disponible pour l'instant.
